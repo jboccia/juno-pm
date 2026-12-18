@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus daily review</title>
+<meta name="claude:search" content="A daily review page for a product manager working in Jira on the Nexus (NXS) initiative. It lists, in plain English, the mentions, epics and stories that need attention as a to-do list you can tick off, snooze, filter and copy, and shows the progress of each epic as bars. Opens on sample data; you can load your own Jira search results.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#120d0b);--bg2:light-dark(#f5f3f1,#1d1714);--line:light-dark(#e6e1dc,#33291f);
+  --ink:light-dark(#111111,#f3eee9);--ink2:light-dark(#555049,#b8ada3);--ink3:light-dark(#7d766e,#8e8379);
+  --acc:light-dark(#ff4a1c,#ff6a40);--acc-ink:light-dark(#c8320b,#ff8a66);--acc-soft:light-dark(#fff0eb,#2d1a12);
+  --done:light-dark(#ff4a1c,#ff6a40);--prog:light-dark(#ffb59f,#8a3a22);--todo:light-dark(#ece7e2,#2c2420);
+  --hero:light-dark(#111111,#1d1714);--hero-ink:#f8f4f0;
+  --crit:light-dark(#b42324,#f07070);--warn:light-dark(#8a5a00,#fbb315);--ok:light-dark(#006c10,#4cd264)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc-ink)}
+h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* hero */
+.hero{background:var(--hero);color:var(--hero-ink);padding:22px 0 30px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-120px;top:-80px;width:min(46vw,520px);aspect-ratio:1;border-radius:50%;background:var(--acc);opacity:.95}
+.hero .w{position:relative;z-index:1}
+.bar1{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:#cfc6bd}
+.bar1 .sp{flex:1}
+.pill{border:1px solid #5a514a;border-radius:999px;padding:3px 10px;font-size:13px}
+.pill.sample{border-color:#fbb315;color:#fbd36a}
+.pill.mine{border-color:#4cd264;color:#8fe39e}
+.hbtn{background:#f8f4f0;color:#111;border:0;border-radius:8px;padding:10px 14px;min-height:44px;font-weight:600}
+.hbtn.ghost{background:transparent;color:#f8f4f0;border:1px solid #7a7068}
+.hero h1{font-size:clamp(32px,5.2vw,52px);margin:26px 0 10px;max-width:22ch}
+.hero p.lede{margin:0;max-width:60ch;color:#e4dcd4;font-size:17px}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:26px;border-top:1px solid #4a423c}
+.fig{padding:14px 16px 0 0;border:0;background:none;text-align:left;color:inherit}
+.fig .big{font-size:clamp(36px,5vw,56px)}
+.fig .l{font-size:14px;color:#d8cfc6}
+.fig:hover .l,.fig[aria-pressed=true] .l{color:#fff;text-decoration:underline}
+
+/* layout */
+main .w{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;padding-top:28px}
+section h2{font-size:30px;margin:0 0 4px}
+.sub{color:var(--ink2);font-size:14px}
+
+/* to-do */
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip b{font-weight:600;margin-left:4px}
+#q{flex:1 1 180px;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:16px;background:var(--bg)}
+.group{margin-top:22px}
+.group h3{font-size:15px;margin:0 0 6px;color:var(--ink2);font-weight:600}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.item input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc);cursor:pointer}
+.item .t{font-weight:600}
+.item .t a{color:var(--ink);text-decoration:none}
+.item .t a:hover{color:var(--acc-ink);text-decoration:underline}
+.item .k{font-weight:500;color:var(--acc-ink);margin-right:6px;font-size:14px}
+.item .why{margin-top:2px}
+.item .q{margin:6px 0 0;padding:8px 12px;background:var(--bg2);border-left:3px solid var(--acc);font-size:15px}
+.item .m{font-size:13px;color:var(--ink3);margin-top:4px}
+.item .acts{display:flex;gap:6px}
+.sbtn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;min-height:36px;color:var(--ink2)}
+.sbtn:hover{border-color:var(--ink)}
+.item.done .t,.item.done .why{color:var(--ink3);text-decoration:line-through}
+.item.done .q{display:none}
+.crit{color:var(--crit);font-weight:600}.warn{color:var(--warn);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.empty{padding:14px 0;color:var(--ink3);border-top:1px solid var(--line)}
+details.handled{margin-top:18px}
+details summary{cursor:pointer;color:var(--ink2);padding:6px 0}
+
+/* links */
+aside h2{font-size:24px}
+aside .grp{margin-top:16px;font-size:13px;color:var(--ink3);font-weight:600}
+aside a.ql{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}
+aside a.ql:hover{color:var(--acc-ink)}
+aside a.ql span:last-child{color:var(--ink3)}
+
+/* epics */
+.epics{background:var(--bg2);margin-top:44px;padding:34px 0 40px}
+.ehead{display:flex;gap:12px;align-items:end;flex-wrap:wrap;justify-content:space-between}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--ink2);margin:14px 0 4px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;background:var(--bg);font-size:15px}
+.ep{background:var(--bg);border:1px solid var(--line);border-radius:12px;margin-top:12px}
+.ep>button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 190px;gap:18px;align-items:center;width:100%;padding:16px 18px;cursor:pointer;border-radius:12px}
+.ep>button:focus-visible{outline:3px solid var(--acc)}
+.ep .nm{font-weight:600}
+.ep .nm .k{color:var(--acc-ink);font-weight:500;margin-right:6px}
+.ep .role{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:0 6px;margin-right:6px;color:var(--ink2)}
+.ep .story{font-size:14px;color:var(--ink2);margin-top:3px}
+.bar{display:flex;gap:2px;height:14px}
+.bar span{height:100%}
+.bar span:first-child{border-radius:4px 0 0 4px}.bar span:last-child{border-radius:0 4px 4px 0}.bar span:only-child{border-radius:4px}
+.s-done{background:var(--done)}.s-prog{background:var(--prog)}.s-todo{background:var(--todo)}
+.pct{font-size:14px;color:var(--ink2);margin-top:6px}
+.pct b{font-family:"Sofia Sans Condensed",sans-serif;font-size:26px;color:var(--ink);margin-right:6px}
+.health{font-size:15px;text-align:right}
+.kids{padding:0 18px 14px;border-top:1px solid var(--line)}
+.kid{display:grid;grid-template-columns:90px minmax(0,1fr) 120px;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kid:last-child{border-bottom:0}
+.kid .need{color:var(--acc-ink);font-size:14px}
+.kid .st{color:var(--ink2);font-size:14px}
+
+/* load data */
+.load{padding:36px 0 60px}
+.load details{border:1px solid var(--line);border-radius:12px;padding:6px 18px}
+.load summary{font-weight:600;font-size:18px;padding:10px 0}
+.steps{display:grid;gap:18px;padding:8px 0 16px}
+.step{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px}
+.step .n{width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:600}
+.step textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:8px;padding:8px;font:13px/1.4 ui-monospace,monospace;background:var(--bg)}
+.step input{border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:16px;width:min(320px,100%);background:var(--bg)}
+.ok-msg{font-size:14px;margin-top:4px}
+.pbtn{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 16px;min-height:44px;font-weight:600}
+.note{font-size:13px;color:var(--ink3)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+
+@media(max-width:900px){main .w{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.ep>button{grid-template-columns:1fr}.health{text-align:left}}
+@media(max-width:600px){.kid{grid-template-columns:1fr}.item{grid-template-columns:28px minmax(0,1fr)}.item .acts{grid-column:2}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="w">
+    <div class="bar1">
+      <strong style="color:#fff">Nexus daily review</strong>
+      <span id="today"></span>
+      <span class="pill sample" id="src">Sample data</span>
+      <span class="sp"></span>
+      <button class="hbtn ghost" id="loadbtn">Load my Jira data</button>
+      <button class="hbtn" id="copy">Copy today's summary</button>
+    </div>
+    <h1 id="headline">Loading your day…</h1>
+    <p class="lede" id="lede"></p>
+    <div class="figs" id="figs"></div>
+  </div>
+</header>
+
+<main>
+  <div class="w">
+    <section aria-labelledby="todo-h">
+      <h2 id="todo-h">Today's to-do</h2>
+      <div class="sub" id="todo-sub"></div>
+      <div class="tools">
+        <div id="filters" style="display:flex;gap:8px;flex-wrap:wrap" role="group" aria-label="Show"></div>
+        <input id="q" type="search" placeholder="Search key, title or person" aria-label="Search the to-do list">
+      </div>
+      <div id="todo"></div>
+    </section>
+    <aside aria-labelledby="links-h">
+      <h2 id="links-h">Quick links</h2>
+      <div class="sub">Opens Jira in a new tab.</div>
+      <div id="links"></div>
+    </aside>
+  </div>
+</main>
+
+<section class="epics" aria-labelledby="ep-h">
+  <div class="w">
+    <div class="ehead">
+      <div>
+        <h2 id="ep-h">Epic progress</h2>
+        <div class="sub" id="ep-sub"></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div id="efilters" style="display:flex;gap:8px" role="group" aria-label="Which epics"></div>
+        <select id="esort" aria-label="Sort epics">
+          <option value="risk">Needs attention first</option>
+          <option value="due">Due soonest</option>
+          <option value="pct">Least done</option>
+        </select>
+      </div>
+    </div>
+    <div class="legend"><span><i class="s-done"></i>Done</span><span><i class="s-prog"></i>In progress</span><span><i class="s-todo"></i>Not started</span><span>Select an epic to see its stories.</span></div>
+    <div id="epics"></div>
+  </div>
+</section>
+
+<section class="load w" id="load">
+  <details id="loadbox">
+    <summary>Use my own Jira data</summary>
+    <p class="note">This page can't sign in to Jira itself. Instead, open each link below while you're on the VPN and signed in to Jira. Your browser shows raw text: select all, copy it, and paste it in the box. The data stays in this browser only; nothing is sent anywhere.</p>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><div>
+        <label for="user"><b>Your Jira username</b></label> <span class="note">(the name in your profile URL, used to find @mentions)</span><br>
+        <input id="user" autocomplete="off" placeholder="e.g. jsmith">
+      </div></div>
+      <div class="step"><span class="n">2</span><div>
+        <b>Epics you're PM on.</b> <a id="l-pm" target="_blank" rel="noopener">Open in Jira ↗</a>
+        <textarea id="p-pm" aria-label="Paste epics you're PM on"></textarea><div class="ok-msg" id="s-pm"></div>
+      </div></div>
+      <div class="step"><span class="n">3</span><div>
+        <b>Epics you watch.</b> <a id="l-watch" target="_blank" rel="noopener">Open in Jira ↗</a>
+        <textarea id="p-watch" aria-label="Paste epics you watch"></textarea><div class="ok-msg" id="s-watch"></div>
+      </div></div>
+      <div class="step"><span class="n">4</span><div>
+        <b>Their stories, your mentions and your assigned work.</b> <a id="l-rest" target="_blank" rel="noopener">Open in Jira ↗</a>
+        <div class="note" id="n-rest">Do steps 1 to 3 first: this link is built from them.</div>
+        <textarea id="p-rest" aria-label="Paste stories, mentions and assigned work"></textarea><div class="ok-msg" id="s-rest"></div>
+      </div></div>
+      <div class="step"><span class="n">5</span><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button class="pbtn" id="apply">Show my day</button>
+        <button class="sbtn" id="sample">Back to sample data</button>
+        <span class="note">If the "PM" link shows an error, your PM field has another name: paste the watched epics only.</span>
+      </div></div>
+    </div>
+  </details>
+</section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// Sample data for demo mode. Every person, epic and story here is made up.
+// Shapes match Jira Server's /rest/api/2/search results, so the page runs the
+// same code on demo and live data.
+(function () {
+  const DAY = 864e5;
+  const now = Date.now();
+  const ago = (d, h = 0) => new Date(now - d * DAY - h * 36e5).toISOString().replace('Z', '+0000');
+  const inDays = (d) => new Date(now + d * DAY).toISOString().slice(0, 10);
+
+  const ME = { name: 'demo.pm', key: 'demo.pm', displayName: 'You (demo)' };
+  const P = {
+    ana: { name: 'aperez', displayName: 'Ana Perez' },
+    ben: { name: 'bokafor', displayName: 'Ben Okafor' },
+    chen: { name: 'cwei', displayName: 'Chen Wei' },
+    dev: { name: 'dpatel', displayName: 'Dev Patel' },
+    eli: { name: 'eklein', displayName: 'Eli Klein' },
+    fay: { name: 'fmorgan', displayName: 'Fay Morgan' },
+  };
+
+  const ST = {
+    todo: { name: 'To Do', statusCategory: { key: 'new', name: 'To Do' } },
+    ready: { name: 'Ready for Dev', statusCategory: { key: 'new', name: 'To Do' } },
+    prog: { name: 'In Progress', statusCategory: { key: 'indeterminate', name: 'In Progress' } },
+    review: { name: 'In Review', statusCategory: { key: 'indeterminate', name: 'In Progress' } },
+    done: { name: 'Done', statusCategory: { key: 'done', name: 'Done' } },
+  };
+
+  const GOOD_DESC = 'As an admin I want to configure the data source so that downstream reports reflect the right accounts. Includes validation and error states.';
+  const GOOD_AC = '* Given a valid connection, data appears within 5 minutes\n* Invalid credentials show an inline error\n* Audit log records the change';
+
+  let id = 1000;
+  function issue(key, type, summary, f = {}) {
+    return {
+      id: String(++id),
+      key,
+      fields: Object.assign({
+        summary,
+        issuetype: { name: type },
+        status: ST.todo,
+        assignee: null,
+        reporter: P.ana,
+        priority: { name: 'Medium' },
+        created: ago(40),
+        updated: ago(3),
+        duedate: null,
+        description: GOOD_DESC,
+        customfield_10002: 3,
+        customfield_10006: null,
+        customfield_10007: null,
+        customfield_10701: GOOD_AC,
+        customfield_15115: null,
+        comment: { comments: [], total: 0 },
+      }, f),
+    };
+  }
+
+  const epics = [
+    issue('NXS-101', 'Epic', 'Unified account hierarchy for Nexus admin', {
+      status: ST.prog, assignee: P.ben, duedate: inDays(9), updated: ago(1),
+      customfield_10007: 'Account hierarchy', customfield_15115: 'Admins can model parent/child accounts; 3 pilot customers migrated.',
+    }),
+    issue('NXS-102', 'Epic', 'Nexus data connectors: Salesforce v2', {
+      status: ST.prog, assignee: P.chen, duedate: inDays(30), updated: ago(2),
+      customfield_10007: 'SFDC connector v2', customfield_15115: 'Bi-directional sync GA with <1% error rate.',
+    }),
+    issue('NXS-103', 'Epic', 'Role-based dashboards for frontline managers', {
+      status: ST.prog, assignee: P.dev, duedate: inDays(-4), updated: ago(6),
+      customfield_10007: 'Frontline dashboards', customfield_15115: null,
+    }),
+    issue('NXS-104', 'Epic', 'Nexus onboarding checklist', {
+      status: ST.todo, assignee: null, duedate: null, updated: ago(12), description: 'TBD',
+      customfield_10007: 'Onboarding checklist',
+    }),
+    issue('NXS-105', 'Epic', 'Alerting rules engine (phase 1)', {
+      status: ST.prog, assignee: P.eli, duedate: inDays(45), updated: ago(0, 5),
+      customfield_10007: 'Alerting P1', customfield_15115: 'Rules evaluate in <30s p95; 10 rule templates shipped.',
+    }),
+    issue('NXS-106', 'Epic', 'Audit log export', {
+      status: ST.review, assignee: P.fay, duedate: inDays(5), updated: ago(1),
+      customfield_10007: 'Audit export', customfield_15115: 'CSV + API export of 90 days of audit events.',
+    }),
+  ];
+  const PM_KEYS = ['NXS-101', 'NXS-103', 'NXS-104', 'NXS-105'];
+  const WATCH_KEYS = ['NXS-101', 'NXS-102', 'NXS-105', 'NXS-106'];
+
+  // [status, assignee, points, overrides]
+  function kids(epic, n0, list) {
+    return list.map(([summary, st, who, pts, extra], i) =>
+      issue(`NXS-${n0 + i}`, 'Story', summary, Object.assign({
+        status: ST[st], assignee: who ? P[who] : null, customfield_10002: pts,
+        customfield_10006: epic, updated: ago((i % 5) + 1),
+      }, extra || {})));
+  }
+
+  const children = [].concat(
+    kids('NXS-101', 201, [
+      ['Hierarchy data model + migration', 'done', 'ben', 8],
+      ['Admin UI: tree view of accounts', 'done', 'ana', 5],
+      ['Inherit permissions from parent', 'review', 'ben', 5],
+      ['Bulk move accounts between parents', 'prog', 'chen', 3],
+      ['Pilot migration runbook', 'todo', null, null, { customfield_10701: null, description: '' }],
+      ['Hierarchy in report filters', 'todo', 'dev', 5],
+    ]),
+    kids('NXS-102', 221, [
+      ['OAuth 2 connection flow', 'done', 'chen', 5],
+      ['Field mapping UI', 'done', 'chen', 8],
+      ['Incremental sync scheduler', 'prog', 'eli', 8],
+      ['Write-back of case status', 'prog', 'chen', 5],
+      ['Sync error dashboard', 'todo', 'fay', 3],
+      ['Rate-limit backoff', 'todo', null, 2],
+      ['Connector docs', 'todo', null, null, { customfield_10701: 'TBD' }],
+    ]),
+    kids('NXS-103', 241, [
+      ['Manager role definition', 'done', 'dev', 3],
+      ['Team scorecard widget', 'prog', 'dev', 8],
+      ['Coaching queue widget', 'todo', 'ana', null, { customfield_10701: null }],
+      ['Mobile layout for dashboards', 'todo', null, null, { description: 'Change me', customfield_10701: null }],
+      ['Export dashboard to PDF', 'todo', null, 5],
+    ]),
+    // NXS-104 has no stories yet
+    kids('NXS-105', 261, [
+      ['Rule DSL parser', 'done', 'eli', 8],
+      ['Threshold rule type', 'done', 'eli', 5],
+      ['Anomaly rule type', 'prog', 'fay', 8],
+      ['Rule templates library', 'todo', 'eli', 5],
+      ['Notification channels (email, Slack)', 'todo', null, null],
+      ['Rule evaluation metrics', 'todo', 'fay', 3],
+      ['Rule editor UX', 'todo', null, 5, { customfield_10701: null }],
+      ['Load test: 10k rules', 'todo', null, 3],
+    ]),
+    kids('NXS-106', 281, [
+      ['Audit event schema', 'done', 'fay', 3],
+      ['CSV export job', 'done', 'fay', 5],
+      ['Export API endpoint', 'review', 'ben', 5],
+      ['Retention setting (90 days)', 'done', 'ben', 2],
+    ]),
+  );
+
+  const mentions = [
+    issue('NXS-204', 'Story', 'Bulk move accounts between parents', {
+      status: ST.prog, assignee: P.chen, updated: ago(0, 3), customfield_10006: 'NXS-101',
+      comment: { total: 2, comments: [
+        { author: P.chen, created: ago(2), body: 'Started on the API side.' },
+        { author: P.chen, created: ago(0, 3), body: '[~demo.pm] should moving a parent also move its open alerts? Need a call before I finish the API.' },
+      ] },
+    }),
+    issue('NXS-103', 'Epic', 'Role-based dashboards for frontline managers', {
+      status: ST.prog, assignee: P.dev, updated: ago(1),
+      comment: { total: 1, comments: [
+        { author: P.dev, created: ago(1), body: '[~demo.pm] we will miss the due date by ~2 weeks, can you update the plan and let stakeholders know?' },
+      ] },
+    }),
+    issue('NXS-224', 'Story', 'Write-back of case status', {
+      status: ST.prog, assignee: P.chen, updated: ago(4), customfield_10006: 'NXS-102',
+      comment: { total: 2, comments: [
+        { author: P.eli, created: ago(5), body: 'FYI [~demo.pm], legal wants a review of which fields we write back.' },
+        { author: ME, created: ago(4), body: 'Thanks, I set up a review with legal for Thursday.' },
+      ] },
+    }),
+    issue('NXS-265', 'Story', 'Notification channels (email, Slack)', {
+      status: ST.todo, assignee: null, updated: ago(2), customfield_10006: 'NXS-105',
+      comment: { total: 1, comments: [
+        { author: P.fay, created: ago(2), body: '[~demo.pm] are Teams notifications in scope for phase 1? Needed before estimating.' },
+      ] },
+    }),
+  ];
+
+  const assigned = [
+    issue('NXS-310', 'Task', 'Write release notes for Account hierarchy beta', {
+      status: ST.todo, assignee: ME, duedate: inDays(3), updated: ago(2),
+    }),
+    issue('NXS-311', 'Task', 'Pricing input for Alerting packaging', {
+      status: ST.prog, assignee: ME, duedate: inDays(-1), updated: ago(5),
+    }),
+  ];
+
+  window.NEXUS_DEMO = { me: ME, epics, pmKeys: PM_KEYS, watchKeys: WATCH_KEYS, children, mentions, assigned };
+})();
+</script>
+<script>
+{
+const BASE = 'https://jira.medallia.com';
+const CFG = {
+  scope: 'project = NXS', pmField: 'Product Manager', lookbackDays: 14,
+  F: { sp: 'customfield_10002', epic: 'customfield_10006', ac: 'customfield_10701', goal: 'customfield_15115' },
+  minText: 20, placeholders: ['change me', 'please fill out', '==please edit==', 'tbd', 'todo'],
+  riskDays: 14, riskPct: 70,
+  links: [
+    { g: 'Plans and reports', label: 'NXS portfolio plan (backlog)', url: 'https://jira.medallia.com/secure/PortfolioPlanView.jspa?id=335&sid=326&vid=593#plan/backlog' },
+  ],
+};
+const F = CFG.F, DAY = 864e5;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const today = () => new Date().toLocaleDateString('en-CA');
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const list = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ---- browser-only storage ----
+const KEY = 'nexus-daily:v1', MINE = 'nexus-daily:mine';
+const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const store = read(KEY, {}); store.done ||= {}; store.snooze ||= {};
+const save = () => write(KEY, store);
+const isDone = (it) => { const d = store.done[it.id]; return !!d && d.sig === it.sig && (it.sticky || d.date === today()); };
+const isSnoozed = (it) => (store.snooze[it.id] || '') > today();
+
+// ---- analysis ----
+const plain = (t) => String(t ?? '').replace(/\[~([^\]]+)\]/g, '@$1').replace(/\{[^}]*\}/g, '').replace(/[*_]{1,2}([^*_]+)[*_]{1,2}/g, '$1').replace(/h\d\.\s*/g, '').replace(/\s+/g, ' ').trim();
+const blank = (t) => { const s = plain(t).toLowerCase(); return s.length < CFG.minText || CFG.placeholders.some((p) => s.length < 60 && s.includes(p)); };
+const cat = (i) => i.fields.status?.statusCategory?.key;
+const isStory = (i) => /story/i.test(i.fields.issuetype?.name || '');
+const ago = (iso) => { const h = Math.round((Date.now() - new Date(iso)) / 36e5); return h < 1 ? 'just now' : h < 24 ? `${h} hours ago` : h < 48 ? 'yesterday' : `${Math.round(h / 24)} days ago`; };
+const fmtDate = (d) => new Date(d + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+function due(i) {
+  if (!i.fields.duedate) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  return { date: i.fields.duedate, days: Math.round((new Date(i.fields.duedate + 'T00:00:00') - t) / DAY) };
+}
+const dueText = (d) => d.days < 0 ? `${plural(-d.days, 'day', 'days')} overdue` : d.days === 0 ? 'due today' : d.days === 1 ? 'due tomorrow' : `due in ${d.days} days`;
+
+function epicNeeds(e, kids) {
+  const n = [];
+  if (blank(e.fields.description)) n.push('a description');
+  if (blank(e.fields[F.goal])) n.push('a goal');
+  if (!e.fields.duedate) n.push('a due date');
+  if (!kids.length) n.push('stories');
+  return n;
+}
+function storyNeeds(s) {
+  const n = [];
+  if (blank(s.fields.description)) n.push('a description');
+  if (isStory(s) && blank(s.fields[F.ac])) n.push('acceptance criteria');
+  if (isStory(s) && (s.fields[F.sp] == null || s.fields[F.sp] === '')) n.push('an estimate');
+  return n;
+}
+function findMention(issue, me) {
+  const tag = `[~${me.name.toLowerCase()}]`;
+  const cs = [...(issue.fields.comment?.comments || [])].sort((a, b) => new Date(a.created) - new Date(b.created));
+  const since = Date.now() - CFG.lookbackDays * DAY;
+  let last = null;
+  for (const c of cs) if (c.author?.name !== me.name && new Date(c.created) >= since && (c.body || '').toLowerCase().includes(tag)) last = c;
+  if (!last) return null;
+  return cs.some((c) => c.author?.name === me.name && new Date(c.created) > new Date(last.created)) ? null : last;
+}
+
+function analyse(raw) {
+  const kidsOf = new Map();
+  for (const c of raw.children) { const k = c.fields[F.epic]; kidsOf.has(k) || kidsOf.set(k, []); kidsOf.get(k).push(c); }
+  const pm = new Set(raw.pmKeys), watch = new Set(raw.watchKeys);
+  const epics = raw.epics.map((e) => {
+    const kids = kidsOf.get(e.key) || [];
+    const n = { done: 0, prog: 0, todo: 0 }; let pts = 0, ptsDone = 0;
+    for (const k of kids) {
+      const c = cat(k); n[c === 'done' ? 'done' : c === 'indeterminate' ? 'prog' : 'todo']++;
+      const p = Number(k.fields[F.sp]) || 0; pts += p; if (c === 'done') ptsDone += p;
+    }
+    const pct = kids.length ? Math.round(n.done / kids.length * 100) : 0;
+    const d = due(e);
+    let health = { c: '', t: 'No due date set', rank: 2 };
+    if (d && d.days < 0) health = { c: 'crit', t: `Overdue by ${plural(-d.days, 'day', 'days')}`, rank: 0 };
+    else if (d && d.days <= CFG.riskDays && pct < CFG.riskPct) health = { c: 'warn', t: `At risk: ${dueText(d)}, ${pct}% done`, rank: 1 };
+    else if (d) health = { c: 'ok', t: `On track: ${dueText(d)}`, rank: 3 };
+    const needs = epicNeeds(e, kids);
+    const kidNeeds = kids.filter((k) => cat(k) !== 'done').map((k) => ({ k, needs: storyNeeds(k) })).filter((x) => x.needs.length);
+    return { e, kids, n, pct, pts, ptsDone, due: d, health, needs, kidNeeds, pm: pm.has(e.key), watch: watch.has(e.key) };
+  });
+
+  const items = [];
+  for (const m of raw.mentions) {
+    const c = findMention(m, raw.me); if (!c) continue;
+    items.push({ kind: 'reply', id: `m:${m.key}`, sig: c.created, sticky: true, issue: m, when: c.created,
+      who: c.author?.displayName || 'Someone',
+      why: `${c.author?.displayName || 'Someone'} mentioned you ${ago(c.created)}.`, quote: plain(c.body).slice(0, 240) });
+  }
+  for (const x of epics) {
+    const bits = [];
+    if (x.needs.length) bits.push(`Add ${list(x.needs)}.`);
+    if (x.due && x.due.days < 0) bits.push(`<span class="crit">Past its due date by ${plural(-x.due.days, 'day', 'days')}</span>: update the date or the plan.`);
+    if (bits.length) items.push({ kind: 'epic', id: `e:${x.e.key}`, sig: x.needs.join('|') + (x.due?.days < 0 ? 'late' : ''), issue: x.e, html: bits.join(' '),
+      meta: `${x.pm ? "You're the PM" : 'You watch this'} · ${x.e.fields.status?.name}` });
+    for (const { k, needs } of x.kidNeeds) items.push({ kind: 'story', id: `s:${k.key}`, sig: needs.join('|'), issue: k, epic: x.e,
+      html: `Needs ${list(needs)}.`, meta: `${k.fields.status?.name} · ${k.fields.assignee?.displayName || 'Unassigned'} · in ${x.e.key} ${x.e.fields.summary}` });
+  }
+  for (const a of raw.assigned) {
+    const d = due(a);
+    items.push({ kind: 'task', id: `a:${a.key}`, sig: a.fields.status?.name, issue: a, d,
+      html: `${esc(a.fields.status?.name)}${d ? `, <span class="${d.days < 0 ? 'crit' : d.days <= 3 ? 'warn' : ''}">${dueText(d)}</span>` : ', no due date'}.`,
+      meta: 'Assigned to you' });
+  }
+  return { me: raw.me, epics, items };
+}
+
+// ---- data source ----
+let DATA, SOURCE;
+function loadSource() {
+  const mine = read(MINE, null);
+  SOURCE = mine ? 'mine' : 'sample';
+  DATA = analyse(mine ? mine.raw : window.NEXUS_DEMO);
+  $('#src').className = `pill ${mine ? 'mine' : 'sample'}`;
+  $('#src').textContent = mine ? `Your Jira data, loaded ${new Date(mine.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Sample data: people and tickets are made up';
+}
+
+// ---- rendering ----
+const UI = { kind: 'all', q: '', ef: 'all', sort: 'risk', open: new Set() };
+const KINDS = [
+  { k: 'reply', label: 'Replies owed', h: 'People waiting on your reply', empty: `No one is waiting on you from the last ${CFG.lookbackDays} days.` },
+  { k: 'epic', label: 'Epics', h: 'Epics to tidy up', empty: 'Your epics all have a description, goal, due date and stories.' },
+  { k: 'story', label: 'Stories', h: 'Stories missing details', empty: 'Every open story in your epics is ready.' },
+  { k: 'task', label: 'My tasks', h: 'Assigned to you', empty: 'Nothing open is assigned to you.' },
+];
+const browse = (k) => `${BASE}/browse/${encodeURIComponent(k)}`;
+const jqlUrl = (j) => `${BASE}/issues/?jql=${encodeURIComponent(j)}`;
+const live = () => DATA.items.filter((it) => !isSnoozed(it));
+
+function renderHero() {
+  const open = live().filter((it) => !isDone(it));
+  const c = (k) => open.filter((it) => it.kind === k).length;
+  const late = DATA.epics.filter((x) => x.health.rank === 0).sort((a, b) => a.due.days - b.due.days);
+  const risk = DATA.epics.filter((x) => x.health.rank <= 1).length;
+  const people = new Set(open.filter((it) => it.kind === 'reply').map((it) => it.who)).size;
+  let h;
+  if (!open.length) h = "You're all caught up for today.";
+  else if (people) h = `${plural(people, 'person is', 'people are')} waiting on your reply${late.length ? `, and ${late[0].e.key} is ${plural(-late[0].due.days, 'day', 'days')} overdue.` : '.'}`;
+  else if (late.length) h = `${late[0].e.key} is ${plural(-late[0].due.days, 'day', 'days')} overdue.`;
+  else h = `${plural(open.length, 'thing needs', 'things need')} your attention today.`;
+  $('#headline').textContent = h;
+  const parts = [];
+  if (c('epic') || c('story')) parts.push(`${list([c('epic') && plural(c('epic'), 'epic', 'epics'), c('story') && plural(c('story'), 'story', 'stories')].filter(Boolean))} ${c('epic') + c('story') === 1 ? 'is' : 'are'} missing details`);
+  if (c('task')) parts.push(`${plural(c('task'), 'task is', 'tasks are')} assigned to you`);
+  const onTrack = DATA.epics.filter((x) => x.health.rank === 3).length;
+  parts.push(`${onTrack} of ${plural(DATA.epics.length, 'epic', 'epics')} you follow ${onTrack === 1 ? 'is' : 'are'} on track`);
+  $('#lede').textContent = cap(list(parts)) + '.';
+  const figs = [
+    { n: c('reply'), l: 'replies owed', k: 'reply' }, { n: c('epic') + c('story'), l: 'tickets missing details', k: 'gaps' },
+    { n: c('task'), l: 'tasks assigned to you', k: 'task' }, { n: risk, l: 'epics overdue or at risk', k: 'risk' },
+  ];
+  $('#figs').innerHTML = figs.map((f) => `<button class="fig" data-fig="${f.k}" aria-pressed="${UI.kind === f.k}"><div class="big">${f.n}</div><div class="l">${f.l}</div></button>`).join('');
+}
+
+function row(it) {
+  const i = it.issue, dn = isDone(it);
+  return `<div class="item ${dn ? 'done' : ''}" data-id="${esc(it.id)}">
+    <input type="checkbox" ${dn ? 'checked' : ''} aria-label="Mark ${esc(i.key)} as handled">
+    <div>
+      <div class="t"><span class="k">${esc(i.key)}</span><a href="${browse(i.key)}" target="_blank" rel="noopener">${esc(i.fields.summary)}</a></div>
+      <div class="why">${it.kind === 'reply' ? esc(it.why) : it.html}</div>
+      ${it.quote ? `<p class="q">“${esc(it.quote)}”</p>` : ''}
+      ${it.meta ? `<div class="m">${esc(it.meta)}</div>` : ''}
+    </div>
+    <div class="acts">${it.kind === 'reply' ? `<a class="sbtn" style="text-decoration:none" href="${browse(i.key)}" target="_blank" rel="noopener">Reply ↗</a>` : ''}<button class="sbtn" data-snooze="${esc(it.id)}">Snooze 3 days</button></div>
+  </div>`;
+}
+
+function renderTodo() {
+  const all = live(), q = UI.q.toLowerCase();
+  const match = (it) => !q || [it.issue.key, it.issue.fields.summary, it.who, it.issue.fields.assignee?.displayName, it.epic?.key].join(' ').toLowerCase().includes(q);
+  const want = (k) => UI.kind === 'all' || UI.kind === k || (UI.kind === 'gaps' && (k === 'epic' || k === 'story'));
+  $('#filters').innerHTML = [{ k: 'all', label: 'Everything' }, ...KINDS].map((f) => {
+    const n = all.filter((it) => (f.k === 'all' || it.kind === f.k) && !isDone(it)).length;
+    return `<button class="chip" data-kind="${f.k}" aria-pressed="${UI.kind === f.k || (UI.kind === 'gaps' && (f.k === 'epic' || f.k === 'story'))}">${f.label}<b>${n}</b></button>`;
+  }).join('');
+  let html = '';
+  const handled = [];
+  for (const K of KINDS) {
+    if (!want(K.k)) continue;
+    const its = all.filter((it) => it.kind === K.k && match(it));
+    handled.push(...its.filter(isDone));
+    const open = its.filter((it) => !isDone(it));
+    if (K.k === 'reply') open.sort((a, b) => new Date(b.when) - new Date(a.when));
+    if (K.k === 'task') open.sort((a, b) => (a.d?.days ?? 1e9) - (b.d?.days ?? 1e9));
+    html += `<div class="group"><h3>${K.h} (${open.length})</h3>${open.length ? open.map(row).join('') : `<div class="empty">${q ? 'Nothing matches your search.' : K.empty}</div>`}</div>`;
+  }
+  if (handled.length) html += `<details class="handled"><summary>Handled today (${handled.length})</summary>${handled.map(row).join('')}</details>`;
+  const sn = DATA.items.filter(isSnoozed).length;
+  if (sn) html += `<p class="note">${plural(sn, 'item is', 'items are')} snoozed. <button class="sbtn" id="unsnooze">Show them again</button></p>`;
+  $('#todo').innerHTML = html;
+  const open = all.filter((it) => !isDone(it)).length;
+  $('#todo-sub').textContent = `${open} left of ${all.length}. Ticks are remembered in this browser; an unfixed ticket comes back tomorrow.`;
+}
+
+function renderLinks() {
+  const S = `(${CFG.scope})`, keys = DATA.epics.map((x) => x.e.key);
+  const inEpics = keys.length ? `"Epic Link" in (${keys.join(',')}) AND statusCategory != Done AND issuetype = Story` : '';
+  const L = [...CFG.links,
+    { g: 'My work', label: "Epics I'm PM on", url: jqlUrl(`${S} AND issuetype = Epic AND "${CFG.pmField}" = currentUser() AND statusCategory != Done`) },
+    { g: 'My work', label: 'Epics I watch', url: jqlUrl(`${S} AND issuetype = Epic AND watcher = currentUser() AND statusCategory != Done`) },
+    { g: 'My work', label: 'Assigned to me', url: jqlUrl(`${S} AND assignee = currentUser() AND statusCategory != Done`) },
+    { g: 'My work', label: `Comments mentioning me, last ${CFG.lookbackDays} days`, url: jqlUrl(`${S} AND updated >= -${CFG.lookbackDays}d AND comment ~ "${DATA.me.name}"`) },
+    inEpics && { g: 'Clean-up', label: 'My stories with no acceptance criteria', url: jqlUrl(`${inEpics} AND cf[10701] is EMPTY`) },
+    inEpics && { g: 'Clean-up', label: 'My stories with no estimate', url: jqlUrl(`${inEpics} AND cf[10002] is EMPTY`) },
+    { g: 'Clean-up', label: 'NXS epics past their due date', url: jqlUrl(`${S} AND issuetype = Epic AND duedate < now() AND statusCategory != Done`) },
+    { g: 'Clean-up', label: 'NXS epics with no due date', url: jqlUrl(`${S} AND issuetype = Epic AND duedate is EMPTY AND statusCategory != Done`) },
+  ].filter(Boolean);
+  const groups = [...new Set(L.map((l) => l.g))];
+  $('#links').innerHTML = groups.map((g) => `<div class="grp">${esc(g)}</div>` + L.filter((l) => l.g === g).map((l) => `<a class="ql" href="${esc(l.url)}" target="_blank" rel="noopener"><span>${esc(l.label)}</span><span>↗</span></a>`).join('')).join('');
+}
+
+function renderEpics() {
+  $('#efilters').innerHTML = [['all', 'All'], ['pm', "I'm PM"], ['watch', 'Watching']].map(([k, l]) => `<button class="chip" data-ef="${k}" aria-pressed="${UI.ef === k}">${l}</button>`).join('');
+  let L = DATA.epics.filter((x) => UI.ef === 'all' || x[UI.ef]);
+  L.sort(UI.sort === 'risk' ? (a, b) => a.health.rank - b.health.rank || (a.due?.days ?? 1e9) - (b.due?.days ?? 1e9)
+    : UI.sort === 'due' ? (a, b) => (a.due?.days ?? 1e9) - (b.due?.days ?? 1e9) : (a, b) => a.pct - b.pct);
+  const avg = DATA.epics.length ? Math.round(DATA.epics.reduce((s, x) => s + x.pct, 0) / DATA.epics.length) : 0;
+  $('#ep-sub').textContent = `${plural(DATA.epics.length, 'epic', 'epics')} you're PM on or watch, ${avg}% done on average. Progress counts stories by status.`;
+  $('#epics').innerHTML = L.length ? L.map((x) => {
+    const tot = x.kids.length, open = UI.open.has(x.e.key);
+    const seg = (c, n, l) => n ? `<span class="${c}" style="flex:${n}" title="${l}: ${n} of ${tot}"></span>` : '';
+    const needCount = x.kidNeeds.length + (x.needs.length ? 1 : 0);
+    return `<div class="ep"><button data-epic="${esc(x.e.key)}" aria-expanded="${open}">
+      <div><div class="nm"><span class="k">${esc(x.e.key)}</span>${esc(x.e.fields.summary)}</div>
+        <div class="story">${x.pm ? '<span class="role">PM</span>' : ''}${x.watch ? '<span class="role">Watching</span>' : ''}${esc(x.e.fields.status?.name)} · ${esc(x.e.fields.assignee?.displayName || 'No owner')}${needCount ? ` · <span style="color:var(--acc-ink)">${plural(needCount, 'ticket needs', 'tickets need')} details</span>` : ''}</div></div>
+      <div>${tot ? `<div class="bar" role="img" aria-label="${x.n.done} done, ${x.n.prog} in progress, ${x.n.todo} not started">${seg('s-done', x.n.done, 'Done')}${seg('s-prog', x.n.prog, 'In progress')}${seg('s-todo', x.n.todo, 'Not started')}</div>
+        <div class="pct"><b>${x.pct}%</b>${x.n.done} of ${plural(tot, 'story', 'stories')} done${x.pts ? ` · ${x.ptsDone} of ${x.pts} points` : ''}</div>` : '<div class="pct">No stories yet</div>'}</div>
+      <div class="health"><span class="${x.health.c}">${esc(x.health.t)}</span>${x.due ? `<div class="pct">Due ${fmtDate(x.due.date)}</div>` : ''}</div>
+    </button>${open ? `<div class="kids">${tot ? x.kids.map((k) => {
+      const n = storyNeeds(k);
+      return `<div class="kid"><a href="${browse(k.key)}" target="_blank" rel="noopener">${esc(k.key)}</a><div>${esc(k.fields.summary)}${n.length && cat(k) !== 'done' ? `<div class="need">Needs ${list(n)}</div>` : ''}</div><div class="st">${esc(k.fields.status?.name)}<br>${esc(k.fields.assignee?.displayName || 'Unassigned')}</div></div>`;
+    }).join('') : '<p class="note">No stories are linked to this epic yet.</p>'}</div>` : ''}</div>`;
+  }).join('') : '<p class="note">No epics match.</p>';
+}
+
+function renderAll() { renderHero(); renderTodo(); renderEpics(); }
+function boot() {
+  loadSource();
+  $('#today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  renderLinks(); renderAll(); setupLoad();
+}
+
+// ---- copy summary ----
+function summary() {
+  const open = live().filter((it) => !isDone(it));
+  const lines = [`Nexus daily review, ${new Date().toLocaleDateString()}`, $('#headline').textContent, ''];
+  for (const K of KINDS) {
+    const its = open.filter((it) => it.kind === K.k); if (!its.length) continue;
+    lines.push(`${K.h}:`);
+    for (const it of its) lines.push(`- ${it.issue.key} ${it.issue.fields.summary}: ${it.kind === 'reply' ? it.why : it.html.replace(/<[^>]+>/g, '')}`);
+    lines.push('');
+  }
+  lines.push('Epics:');
+  for (const x of DATA.epics) lines.push(`- ${x.e.key} ${x.e.fields.summary}: ${x.pct}% done, ${x.health.t.toLowerCase()}`);
+  return lines.join('\n');
+}
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2200); }
+
+// ---- load my data ----
+const EPIC_FIELDS = 'summary,status,assignee,duedate,updated,description,issuetype,' + F.goal;
+const REST_FIELDS = ['summary', 'status', 'assignee', 'updated', 'description', 'issuetype', 'duedate', 'comment', F.sp, F.epic, F.ac].join(',');
+const apiUrl = (jql, fields) => `${BASE}/rest/api/2/search?maxResults=1000&fields=${fields}&jql=${encodeURIComponent(jql)}`;
+const pasted = { pm: null, watch: null, rest: null };
+function parse(text) {
+  try { const j = JSON.parse(text); if (Array.isArray(j.issues)) return j; } catch {}
+  return null;
+}
+function restJql() {
+  const u = $('#user').value.trim(), keys = [...new Set([...(pasted.pm?.issues || []), ...(pasted.watch?.issues || [])].map((i) => i.key))];
+  if (!u || !keys.length) return null;
+  return `"Epic Link" in (${keys.join(',')}) OR (${CFG.scope} AND assignee = currentUser() AND statusCategory != Done) OR (${CFG.scope} AND updated >= -${CFG.lookbackDays}d AND comment ~ "${u.replace(/"/g, '')}")`;
+}
+function refreshLoadUi() {
+  const j = restJql(), a = $('#l-rest');
+  if (j) { a.href = apiUrl(j, REST_FIELDS); a.removeAttribute('aria-disabled'); a.style.opacity = 1; $('#n-rest').textContent = ''; }
+  else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.style.opacity = .5; $('#n-rest').textContent = 'Do steps 1 to 3 first: this link is built from them.'; }
+}
+function setupLoad() {
+  $('#l-pm').href = apiUrl(`${CFG.scope} AND issuetype = Epic AND "${CFG.pmField}" = currentUser() AND statusCategory != Done`, EPIC_FIELDS);
+  $('#l-watch').href = apiUrl(`${CFG.scope} AND issuetype = Epic AND watcher = currentUser() AND statusCategory != Done`, EPIC_FIELDS);
+  const prev = read(MINE, null); if (prev && !$('#user').value) $('#user').value = prev.raw.me.name;
+  refreshLoadUi();
+}
+function onPaste(k) {
+  const t = $(`#p-${k}`).value.trim(), j = parse(t), s = $(`#s-${k}`);
+  pasted[k] = j;
+  s.innerHTML = !t ? '' : j ? `<span class="ok">✓ ${plural(j.issues.length, 'issue', 'issues')} read${j.total > j.issues.length ? ` (of ${j.total}: some were cut off)` : ''}</span>` : '<span class="crit">✗ That isn\'t Jira search output. Copy everything on the page the link opened.</span>';
+  refreshLoadUi();
+}
+
+// ---- events ----
+document.addEventListener('change', (e) => {
+  const r = e.target.closest('.item'); if (!r || e.target.type !== 'checkbox') return;
+  const it = DATA.items.find((x) => x.id === r.dataset.id);
+  if (e.target.checked) store.done[it.id] = { date: today(), sig: it.sig }; else delete store.done[it.id];
+  save(); renderAll();
+  if (e.target.checked) toast(`${it.issue.key} marked as handled`);
+});
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.snooze) { store.snooze[t.dataset.snooze] = new Date(Date.now() + 3 * DAY).toLocaleDateString('en-CA'); save(); renderAll(); toast('Snoozed for 3 days'); }
+  else if (t.id === 'unsnooze') { store.snooze = {}; save(); renderAll(); }
+  else if (t.dataset.kind) { UI.kind = t.dataset.kind; renderAll(); }
+  else if (t.dataset.fig) {
+    if (t.dataset.fig === 'risk') { UI.sort = 'risk'; $('#esort').value = 'risk'; renderEpics(); $('#ep-h').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+    else { UI.kind = UI.kind === t.dataset.fig ? 'all' : t.dataset.fig; renderAll(); $('#todo-h').scrollIntoView(); }
+  }
+  else if (t.dataset.ef) { UI.ef = t.dataset.ef; renderEpics(); }
+  else if (t.dataset.epic) { const k = t.dataset.epic; UI.open.has(k) ? UI.open.delete(k) : UI.open.add(k); renderEpics(); }
+  else if (t.id === 'copy') { navigator.clipboard.writeText(summary()).then(() => toast('Summary copied: paste it into Slack or your notes'), () => toast("Your browser didn't allow copying")); }
+  else if (t.id === 'loadbtn') { $('#loadbox').open = true; $('#load').scrollIntoView(); $('#user').focus(); }
+  else if (t.id === 'sample') { try { localStorage.removeItem(MINE); } catch {} boot(); toast('Showing sample data'); window.scrollTo(0, 0); }
+  else if (t.id === 'apply') {
+    const u = $('#user').value.trim();
+    if (!u) return toast('Add your Jira username first (step 1)');
+    if (!pasted.pm && !pasted.watch) return toast('Paste at least one list of epics (step 2 or 3)');
+    const pm = pasted.pm?.issues || [], watch = pasted.watch?.issues || [], rest = pasted.rest?.issues || [];
+    const epics = [...new Map([...pm, ...watch].map((i) => [i.key, i])).values()];
+    const keys = new Set(epics.map((e) => e.key));
+    const raw = {
+      me: { name: u, key: u, displayName: u }, epics, pmKeys: pm.map((i) => i.key), watchKeys: watch.map((i) => i.key),
+      children: rest.filter((i) => keys.has(i.fields[F.epic])),
+      mentions: rest,
+      assigned: rest.filter((i) => i.fields.assignee?.name?.toLowerCase() === u.toLowerCase() && cat(i) !== 'done' && !keys.has(i.fields[F.epic])),
+    };
+    write(MINE, { at: Date.now(), raw });
+    for (const k of ['pm', 'watch', 'rest']) $(`#p-${k}`).value = '';
+    $('#loadbox').open = false; boot(); window.scrollTo(0, 0);
+    toast(rest.length ? 'Showing your Jira data' : 'Showing your epics. Do step 4 to add stories and mentions.');
+  }
+});
+for (const k of ['pm', 'watch', 'rest']) $(`#p-${k}`).addEventListener('input', () => onPaste(k));
+$('#user').addEventListener('input', refreshLoadUi);
+$('#q').addEventListener('input', (e) => { UI.q = e.target.value; renderTodo(); });
+$('#esort').addEventListener('change', (e) => { UI.sort = e.target.value; renderEpics(); });
+addEventListener('claude:export', (e) => e.detail.setRows('#todo', live().map((it) => ({
+  Key: it.issue.key, Title: it.issue.fields.summary, Why: it.kind === 'reply' ? `${it.why} "${it.quote}"` : it.html.replace(/<[^>]+>/g, ''),
+  Handled: isDone(it) ? 'Yes' : 'No', Link: browse(it.issue.key) }))));
+
+boot();
+}
+</script>
+</body>
+</html>

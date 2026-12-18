@@ -4,7 +4,9 @@
 
 ## Prototype link
 
-[`02-prototype/nexus-daily/`](nexus-daily/): a local web app (Node, no dependencies). Run `node server.js --demo` in that folder and open http://localhost:4321. See the [README](nexus-daily/README.md) for live mode.
+**Interactive version:** https://claude.ai/artifact/81PmwFQetPKnSGDghqLSLt (sample data; you can load your own Jira results). Same page as a file: [`nexus-daily/nexus-daily.html`](nexus-daily/nexus-daily.html).
+
+**Live version:** [`02-prototype/nexus-daily/`](nexus-daily/), a local web app (Node, no dependencies). Run `node server.js --demo` in that folder and open http://localhost:4321. See the [README](nexus-daily/README.md) for live mode.
 
 ![Nexus Daily in demo mode](nexus-daily-demo.png)
 
