@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus Daily · NXS review</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #f1f3f6;
+    --border: #e3e6eb;
+    --text: #191919;
+    --text-2: #5c6270;
+    --text-3: #8a909c;
+    --accent: #1b64be;
+    --accent-soft: #e8f0fb;
+    --done: #1b64be;        /* sequential blue, dark step */
+    --progress: #84b9f3;    /* sequential blue, light step */
+    --todo: #e3e6eb;        /* track */
+    --good: #0aac23;
+    --good-text: #006c10;
+    --warning: #fbb315;
+    --warning-text: #8a5a00;
+    --serious: #f18a59;
+    --critical: #dc3c3d;
+    --critical-text: #b42324;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .06);
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #111214;
+      --surface: #191919;
+      --surface-2: #222326;
+      --border: #303236;
+      --text: #efefef;
+      --text-2: #a7abb3;
+      --text-3: #7c8089;
+      --accent: #519ced;
+      --accent-soft: #1d2a3b;
+      --done: #6aabf1;
+      --progress: #1757ac;
+      --todo: #34363b;
+      --good-text: #4cd264;
+      --warning-text: #fbb315;
+      --critical-text: #f07070;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; }
+
+  header.top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  header.top h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  header.top .sub { color: var(--text-2); font-size: 13px; }
+  header.top .spacer { flex: 1; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-2); background: var(--surface); }
+  .badge.demo { color: var(--warning-text); border-color: var(--warning); }
+  .badge.live { color: var(--good-text); border-color: var(--good); }
+  .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.small { padding: 2px 8px; font-size: 12px; }
+
+  .banner { border: 1px solid var(--warning); background: color-mix(in srgb, var(--warning) 12%, var(--surface)); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px; font-size: 13px; }
+  .banner.error { border-color: var(--critical); background: color-mix(in srgb, var(--critical) 10%, var(--surface)); }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .kpi .label { font-size: 12px; color: var(--text-2); }
+  .kpi .value { font-size: 28px; font-weight: 600; letter-spacing: -.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi .note { font-size: 12px; color: var(--text-3); }
+
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card > .hd { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .card > .hd h2 { font-size: 15px; margin: 0; }
+  .card > .hd .count { color: var(--text-2); font-size: 13px; }
+  .card > .hd .spacer { flex: 1; }
+  .card > .bd { padding: 6px 0; }
+
+  /* To-do */
+  .section-title { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); font-weight: 600; }
+  .section-title .n { background: var(--surface-2); color: var(--text-2); border-radius: 999px; padding: 0 7px; font-size: 11px; }
+  .group-title { padding: 8px 16px 2px 44px; font-size: 12px; color: var(--text-3); }
+  .todo { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; padding: 8px 16px; align-items: start; border-top: 1px solid transparent; }
+  .todo:hover { background: var(--surface-2); }
+  .todo input[type=checkbox] { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  .todo .line1 { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .todo .key { font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .todo .summary { color: var(--text); }
+  .todo .meta { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .todo .quote { font-size: 13px; color: var(--text-2); margin-top: 4px; padding: 6px 10px; background: var(--surface-2); border-left: 3px solid var(--accent); border-radius: 4px; }
+  .todo .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .todo .actions { display: flex; gap: 6px; opacity: 0; transition: opacity .1s; }
+  .todo:hover .actions, .todo:focus-within .actions { opacity: 1; }
+  .todo.checked .summary, .todo.checked .key { text-decoration: line-through; color: var(--text-3); }
+  .todo.checked .quote, .todo.checked .chips { display: none; }
+  .chip { font-size: 11px; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); color: var(--text-2); background: var(--surface); white-space: nowrap; }
+  .chip.gap::before { content: "◌ "; }
+  .chip.warn { border-color: var(--warning); color: var(--warning-text); }
+  .chip.warn::before { content: "▲ "; }
+  .chip.crit { border-color: var(--critical); color: var(--critical-text); }
+  .chip.crit::before { content: "● "; }
+  .typeicon { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; font-size: 10px; font-weight: 700; color: #fff; flex: none; }
+  .t-epic { background: #6a4ce2; } .t-story { background: #00a888; } .t-task { background: #257de0; } .t-bug { background: #dc3c3d; } .t-other { background: #8a909c; }
+  .empty { padding: 14px 16px 14px 46px; color: var(--text-3); font-size: 13px; }
+  details.donebox { padding: 6px 16px 10px; }
+  details.donebox summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+
+  /* Quick links */
+  .links { padding: 4px 0 8px; }
+  .links .grp { padding: 10px 16px 4px; font-size: 12px; color: var(--text-3); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .links a { display: flex; align-items: center; gap: 8px; padding: 6px 16px; color: var(--text); }
+  .links a:hover { background: var(--surface-2); text-decoration: none; color: var(--accent); }
+  .links a .arrow { margin-left: auto; color: var(--text-3); font-size: 12px; }
+  .links .hint { padding: 8px 16px 4px; font-size: 12px; color: var(--text-3); }
+
+  /* Epic progress */
+  .epics { margin-top: 18px; }
+  .filters { display: flex; gap: 6px; }
+  .filters button { border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 999px; padding: 3px 11px; font-size: 12px; cursor: pointer; }
+  .filters button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  select { font: inherit; font-size: 12px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-2); padding: 10px 16px 0; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  table.ep { width: 100%; border-collapse: collapse; }
+  table.ep th { text-align: left; font-size: 12px; color: var(--text-2); font-weight: 500; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.ep td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.ep tr.epic-row { cursor: pointer; }
+  table.ep tr.epic-row:hover td { background: var(--surface-2); }
+  table.ep tr:last-child td { border-bottom: 0; }
+  .ep .name { font-weight: 500; }
+  .ep .sub { font-size: 12px; color: var(--text-3); }
+  .role { font-size: 10px; font-weight: 600; letter-spacing: .03em; padding: 1px 6px; border-radius: 4px; background: var(--surface-2); color: var(--text-2); margin-right: 4px; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .bar { position: relative; display: flex; gap: 2px; height: 10px; width: 100%; min-width: 140px; }
+  .bar span { height: 100%; }
+  .bar span:first-child { border-radius: 4px 0 0 4px; }
+  .bar span:last-child { border-radius: 0 4px 4px 0; }
+  .bar span:only-child { border-radius: 4px; }
+  .bar .s-done { background: var(--done); }
+  .bar .s-prog { background: var(--progress); }
+  .bar .s-todo { background: var(--todo); }
+  .health { font-size: 12px; white-space: nowrap; }
+  .health.ok { color: var(--good-text); } .health.warn { color: var(--warning-text); } .health.crit { color: var(--critical-text); } .health.none { color: var(--text-3); }
+  tr.kids td { background: var(--surface-2); padding: 4px 12px 10px 40px; }
+  .kidlist { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 4px 14px; font-size: 13px; align-items: center; }
+  .kidlist .st { font-size: 12px; color: var(--text-2); white-space: nowrap; }
+  .tip { position: fixed; pointer-events: none; background: var(--text); color: var(--surface); font-size: 12px; padding: 6px 9px; border-radius: 6px; z-index: 10; display: none; white-space: nowrap; }
+
+  .loading { padding: 40px; text-align: center; color: var(--text-2); }
+  footer { margin-top: 24px; color: var(--text-3); font-size: 12px; }
+
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Nexus Daily</h1>
+      <div class="sub" id="subtitle">Loading…</div>
+    </div>
+    <span class="spacer"></span>
+    <span class="badge" id="mode">…</span>
+    <span class="sub" id="refreshed"></span>
+    <button class="btn" id="refresh" title="Reload from Jira">↻ Refresh</button>
+  </header>
+
+  <div id="banners"></div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid">
+    <section class="card" id="todo-card">
+      <div class="hd">
+        <h2>Today's to-do</h2>
+        <span class="count" id="todo-count"></span>
+        <span class="spacer"></span>
+        <button class="btn small" id="reset-today" title="Uncheck everything you ticked today">Reset today</button>
+      </div>
+      <div class="bd" id="todo"><div class="loading">Loading from Jira…</div></div>
+    </section>
+
+    <aside class="card">
+      <div class="hd"><h2>Quick links</h2></div>
+      <div class="links" id="links"></div>
+    </aside>
+  </div>
+
+  <section class="card epics">
+    <div class="hd">
+      <h2>Epic progress</h2>
+      <span class="count" id="epic-count"></span>
+      <span class="spacer"></span>
+      <div class="filters" id="epic-filter" role="group" aria-label="Filter epics">
+        <button data-f="all" aria-pressed="true">All</button>
+        <button data-f="pm" aria-pressed="false">I'm PM</button>
+        <button data-f="watch" aria-pressed="false">Watching</button>
+      </div>
+      <select id="epic-sort" aria-label="Sort epics">
+        <option value="risk">Sort: needs attention</option>
+        <option value="due">Sort: due date</option>
+        <option value="pct">Sort: % done</option>
+        <option value="key">Sort: key</option>
+      </select>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--done)"></i>Done</span>
+      <span><i style="background:var(--progress)"></i>In progress</span>
+      <span><i style="background:var(--todo)"></i>To do</span>
+      <span style="margin-left:auto">Progress counts child issues by status. Click a row to see its stories.</span>
+    </div>
+    <div id="epics"><div class="loading">Loading…</div></div>
+  </section>
+
+  <footer id="footer"></footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script src="demo-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

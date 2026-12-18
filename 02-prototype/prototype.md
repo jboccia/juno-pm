@@ -4,15 +4,13 @@
 
 ## Prototype link
 
-_The public share URL from your build tool. No share URL? A screenshot of the working flow is fine, the prompt is what is assessed._
+[`02-prototype/nexus-daily/`](nexus-daily/): a local web app (Node, no dependencies). Run `node server.js --demo` in that folder and open http://localhost:4321. See the [README](nexus-daily/README.md) for live mode.
 
-_____
+![Nexus Daily in demo mode](nexus-daily-demo.png)
 
 ## What it demonstrates
 
-_The one flow this prototype proves._
-
-_____
+A PM opens one page each morning and sees everything in the Nexus (NXS) initiative that needs them: comments that @mention them with no reply yet, epics and stories missing information (description, goal, acceptance criteria, estimate, due date), and work assigned to them, as a tickable to-do list. Beside it, a progress summary of every NXS epic they are PM on or watch, and quick links to the NXS portfolio plan and ready-made Jira searches.
 
 ## Debrief
 

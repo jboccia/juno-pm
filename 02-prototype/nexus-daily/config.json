@@ -1,0 +1,55 @@
+{
+  "jiraBaseUrl": "https://jira.medallia.com",
+
+  "scope": {
+    "label": "Nexus (NXS)",
+    "jql": "project = NXS",
+    "includeDoneEpics": false
+  },
+
+  "pmField": {
+    "jqlName": "Product Manager",
+    "_note": "The JQL name of the custom field that holds an epic's PM. If it is wrong, the 'PM' query fails and the page shows a warning; watched epics still load."
+  },
+
+  "lookbackDays": 14,
+
+  "fields": {
+    "storyPoints": "customfield_10002",
+    "epicLink": "customfield_10006",
+    "epicName": "customfield_10007",
+    "acceptanceCriteria": "customfield_10701",
+    "goal": "customfield_15115"
+  },
+
+  "rules": {
+    "epic": {
+      "description": true,
+      "goal": true,
+      "dueDate": true,
+      "children": true
+    },
+    "story": {
+      "description": true,
+      "acceptanceCriteria": true,
+      "storyPoints": true,
+      "assignee": false,
+      "epicLink": true
+    },
+    "minTextLength": 20,
+    "placeholderPhrases": ["change me", "please fill out", "==please edit==", "tbd", "todo"]
+  },
+
+  "atRisk": {
+    "dueWithinDays": 14,
+    "minPercentDone": 70
+  },
+
+  "quickLinks": [
+    {
+      "label": "NXS Portfolio plan (backlog)",
+      "url": "https://jira.medallia.com/secure/PortfolioPlanView.jspa?id=335&sid=326&vid=593#plan/backlog",
+      "group": "Plans & reports"
+    }
+  ]
+}
