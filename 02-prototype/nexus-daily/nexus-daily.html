@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nexus daily review</title>
-<meta name="claude:search" content="A daily review page for a product manager working in Jira on the Nexus (NXS) initiative. It lists, in plain English, the mentions, epics and stories that need attention as a to-do list you can tick off, snooze, filter and copy, and shows the progress of each epic as bars. Opens on sample data; you can load your own Jira search results.">
+<meta name="claude:search" content="A daily review page for a product manager working in Jira on the Nexus (NXS) initiative. It lists, in plain English, the mentions, epics and stories that need attention as a to-do list you can tick off, snooze, filter and copy, and shows the progress of each epic as bars. Click any ticket to open it in a side panel, fill in missing details, reply to comments, change status or due date and add stories, and watch the list and progress update. Opens on sample data; you can load your own Jira search results.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
@@ -124,6 +124,41 @@ select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-heigh
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 
+/* ticket drawer */
+.open{all:unset;cursor:pointer;color:var(--ink);font-weight:600}
+.open:hover{color:var(--acc-ink);text-decoration:underline}
+.open:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.kid .open{font-weight:500;color:var(--acc-ink)}
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.35);z-index:20}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--bg);z-index:21;overflow-y:auto;box-shadow:-12px 0 40px rgb(0 0 0/.25);display:flex;flex-direction:column}
+#drawer[hidden],.scrim[hidden]{display:none}
+.dh{position:sticky;top:0;background:var(--bg);padding:18px 22px 12px;border-bottom:1px solid var(--line);z-index:1}
+.dh .row{display:flex;gap:10px;align-items:center}
+.dh .k{color:var(--acc-ink);font-weight:600}
+.dh .type{font-size:13px;border:1px solid var(--line);border-radius:4px;padding:0 6px;color:var(--ink2)}
+.dh h2{font-size:30px;margin:8px 0 0}
+.x{margin-left:auto;width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:20px}
+.db{padding:16px 22px 28px;display:grid;gap:22px}
+.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.meta label,.fld label{display:block;font-size:13px;color:var(--ink2);margin-bottom:4px}
+.meta select,.meta input,.fld textarea,.fld select,.fld input{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;background:var(--bg);min-height:44px}
+.fld textarea{min-height:84px;resize:vertical}
+.meta .v{padding:9px 0}
+.attn{border:2px solid var(--acc);border-radius:12px;padding:14px 16px;background:var(--acc-soft);display:grid;gap:12px}
+.attn h3,.dsec h3{margin:0;font-size:15px}
+.attn p{margin:0;font-size:15px}
+.dsec{display:grid;gap:8px}
+.dsec .txt{white-space:pre-wrap;font-size:15px}
+.dsec .none{color:var(--ink3);font-style:italic;font-size:15px}
+.cm{border-top:1px solid var(--line);padding:10px 0;font-size:15px}
+.cm .who{font-weight:600}.cm .when{color:var(--ink3);font-size:13px;margin-left:6px}
+.cm.me{border-left:3px solid var(--ok);padding-left:10px}
+.cm .at{background:var(--acc-soft);color:var(--acc-ink);border-radius:4px;padding:0 3px}
+.dkids{display:grid;gap:0}
+.dkid{display:flex;gap:10px;justify-content:space-between;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.dkid .st{color:var(--ink2);font-size:13px;white-space:nowrap}
+.df{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:auto}
+.proto{font-size:13px;color:var(--ink3)}
 @media(max-width:900px){main .w{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.ep>button{grid-template-columns:1fr}.health{text-align:left}}
 @media(max-width:600px){.kid{grid-template-columns:1fr}.item{grid-template-columns:28px minmax(0,1fr)}.item .acts{grid-column:2}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -138,6 +173,7 @@ select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-heigh
       <span class="pill sample" id="src">Sample data</span>
       <span class="sp"></span>
       <button class="hbtn ghost" id="loadbtn">Load my Jira data</button>
+      <button class="hbtn ghost" id="reset" title="Undo every change you made in this prototype">Reset prototype</button>
       <button class="hbtn" id="copy">Copy today's summary</button>
     </div>
     <h1 id="headline">Loading your day…</h1>
@@ -216,6 +252,8 @@ select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-heigh
     </div>
   </details>
 </section>
+<div class="scrim" id="scrim" hidden></div>
+<aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden></aside>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -504,7 +542,7 @@ function analyse(raw) {
     for (const { k, needs } of x.kidNeeds) items.push({ kind: 'story', id: `s:${k.key}`, sig: needs.join('|'), issue: k, epic: x.e,
       html: `Needs ${list(needs)}.`, meta: `${k.fields.status?.name} · ${k.fields.assignee?.displayName || 'Unassigned'} · in ${x.e.key} ${x.e.fields.summary}` });
   }
-  for (const a of raw.assigned) {
+  for (const a of raw.assigned.filter((x) => cat(x) !== "done")) {
     const d = due(a);
     items.push({ kind: 'task', id: `a:${a.key}`, sig: a.fields.status?.name, issue: a, d,
       html: `${esc(a.fields.status?.name)}${d ? `, <span class="${d.days < 0 ? 'crit' : d.days <= 3 ? 'warn' : ''}">${dueText(d)}</span>` : ', no due date'}.`,
@@ -514,11 +552,17 @@ function analyse(raw) {
 }
 
 // ---- data source ----
-let DATA, SOURCE;
+// RAW is a working copy: what you change in the drawer changes RAW (never Jira),
+// and it's kept in this browser until you press "Reset prototype".
+const PROTO = 'nexus-daily:proto';
+let DATA, SOURCE, RAW, SRC_ID;
 function loadSource() {
   const mine = read(MINE, null);
   SOURCE = mine ? 'mine' : 'sample';
-  DATA = analyse(mine ? mine.raw : window.NEXUS_DEMO);
+  SRC_ID = mine ? String(mine.at) : 'sample';
+  const saved = read(PROTO, null);
+  RAW = saved && saved.src === SRC_ID ? saved.raw : JSON.parse(JSON.stringify(mine ? mine.raw : window.NEXUS_DEMO));
+  DATA = analyse(RAW);
   $('#src').className = `pill ${mine ? 'mine' : 'sample'}`;
   $('#src').textContent = mine ? `Your Jira data, loaded ${new Date(mine.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Sample data: people and tickets are made up';
 }
@@ -565,12 +609,12 @@ function row(it) {
   return `<div class="item ${dn ? 'done' : ''}" data-id="${esc(it.id)}">
     <input type="checkbox" ${dn ? 'checked' : ''} aria-label="Mark ${esc(i.key)} as handled">
     <div>
-      <div class="t"><span class="k">${esc(i.key)}</span><a href="${browse(i.key)}" target="_blank" rel="noopener">${esc(i.fields.summary)}</a></div>
+      <div class="t"><span class="k">${esc(i.key)}</span><button class="open" data-open="${esc(i.key)}">${esc(i.fields.summary)}</button></div>
       <div class="why">${it.kind === 'reply' ? esc(it.why) : it.html}</div>
       ${it.quote ? `<p class="q">“${esc(it.quote)}”</p>` : ''}
       ${it.meta ? `<div class="m">${esc(it.meta)}</div>` : ''}
     </div>
-    <div class="acts">${it.kind === 'reply' ? `<a class="sbtn" style="text-decoration:none" href="${browse(i.key)}" target="_blank" rel="noopener">Reply ↗</a>` : ''}<button class="sbtn" data-snooze="${esc(it.id)}">Snooze 3 days</button></div>
+    <div class="acts"><button class="sbtn" data-open="${esc(i.key)}" data-focus="${it.kind === 'reply' ? 'd-reply' : it.kind === 'task' ? 'd-status' : 'd-first'}">${it.kind === 'reply' ? 'Reply' : it.kind === 'task' ? 'Update' : 'Fill in'}</button><button class="sbtn" data-snooze="${esc(it.id)}">Snooze 3 days</button></div>
   </div>`;
 }
 
@@ -637,8 +681,8 @@ function renderEpics() {
       <div class="health"><span class="${x.health.c}">${esc(x.health.t)}</span>${x.due ? `<div class="pct">Due ${fmtDate(x.due.date)}</div>` : ''}</div>
     </button>${open ? `<div class="kids">${tot ? x.kids.map((k) => {
       const n = storyNeeds(k);
-      return `<div class="kid"><a href="${browse(k.key)}" target="_blank" rel="noopener">${esc(k.key)}</a><div>${esc(k.fields.summary)}${n.length && cat(k) !== 'done' ? `<div class="need">Needs ${list(n)}</div>` : ''}</div><div class="st">${esc(k.fields.status?.name)}<br>${esc(k.fields.assignee?.displayName || 'Unassigned')}</div></div>`;
-    }).join('') : '<p class="note">No stories are linked to this epic yet.</p>'}</div>` : ''}</div>`;
+      return `<div class="kid"><button class="open" data-open="${esc(k.key)}">${esc(k.key)}</button><div>${esc(k.fields.summary)}${n.length && cat(k) !== 'done' ? `<div class="need">Needs ${list(n)}</div>` : ''}</div><div class="st">${esc(k.fields.status?.name)}<br>${esc(k.fields.assignee?.displayName || 'Unassigned')}</div></div>`;
+    }).join('') : '<p class="note">No stories are linked to this epic yet.</p>'}<p><button class="sbtn" data-open="${esc(x.e.key)}">Open epic details</button></p></div>` : ''}</div>`;
   }).join('') : '<p class="note">No epics match.</p>';
 }
 
@@ -697,7 +741,146 @@ function onPaste(k) {
   refreshLoadUi();
 }
 
+// ---- ticket drawer: view and change a ticket inside the prototype ----
+const STATUSES = {
+  'To Do': { name: 'To Do', statusCategory: { key: 'new', name: 'To Do' } },
+  'In Progress': { name: 'In Progress', statusCategory: { key: 'indeterminate', name: 'In Progress' } },
+  'In Review': { name: 'In Review', statusCategory: { key: 'indeterminate', name: 'In Progress' } },
+  'Done': { name: 'Done', statusCategory: { key: 'done', name: 'Done' } },
+};
+const copies = (key) => [...RAW.epics, ...RAW.children, ...RAW.mentions, ...RAW.assigned].filter((i) => i.key === key);
+function merged(key) {
+  const cs = copies(key); if (!cs.length) return null;
+  const f = {};
+  for (const c of cs) for (const [k, v] of Object.entries(c.fields)) if (v != null && v !== '' && !(k in f && f[k] != null && f[k] !== '')) f[k] = v;
+  const comments = new Map();
+  for (const c of cs) for (const cm of c.fields.comment?.comments || []) comments.set(cm.created + (cm.author?.name || ''), cm);
+  f.comment = { comments: [...comments.values()].sort((a, b) => new Date(a.created) - new Date(b.created)) };
+  return { key, fields: f };
+}
+function setField(key, field, value) { for (const c of copies(key)) c.fields[field] = value; }
+function commit(msg) {
+  write(PROTO, { src: SRC_ID, raw: RAW });
+  DATA = analyse(RAW); renderLinks(); renderAll();
+  if (DRAWER.key) drawDrawer();
+  if (msg) toast(msg);
+}
+const DRAWER = { key: null, opener: null };
+function openDrawer(key, opener, focusId) {
+  if (!merged(key)) return toast(`${key} isn't in this prototype's data`);
+  DRAWER.key = key; DRAWER.opener = opener || DRAWER.opener;
+  drawDrawer();
+  $('#drawer').hidden = false; $('#scrim').hidden = false; document.body.style.overflow = 'hidden';
+  const f = (focusId && $('#' + focusId)) || $('#d-close');
+  f.focus();
+}
+function closeDrawer() {
+  DRAWER.key = null;
+  $('#drawer').hidden = true; $('#scrim').hidden = true; document.body.style.overflow = '';
+  DRAWER.opener?.isConnected && DRAWER.opener.focus();
+}
+const withMentions = (t) => esc(plain(t)).replace(/@([\w.\-]+)/g, '<span class="at">@$1</span>');
+function editor(need, i) {
+  const map = {
+    'a description': `<div class="fld"><label for="d-description">Description</label><textarea id="d-description" placeholder="What is this and why does it matter?"></textarea></div>`,
+    'acceptance criteria': `<div class="fld"><label for="d-ac">Acceptance criteria</label><textarea id="d-ac" placeholder="* Given…, when…, then…"></textarea></div>`,
+    'an estimate': `<div class="fld"><label for="d-sp">Estimate (story points)</label><select id="d-sp"><option value="">Choose…</option>${[1, 2, 3, 5, 8, 13].map((n) => `<option>${n}</option>`).join('')}</select></div>`,
+    'a goal': `<div class="fld"><label for="d-goal">Goal / exit criteria</label><textarea id="d-goal" placeholder="What does done look like?"></textarea></div>`,
+    'a due date': `<div class="fld"><label for="d-duedate">Due date</label><input type="date" id="d-duedate"></div>`,
+    'stories': `<div class="fld"><label for="d-story">First story title</label><input id="d-story" placeholder="e.g. Checklist data model"></div>`,
+  };
+  return map[need] || '';
+}
+function drawDrawer() {
+  const i = merged(DRAWER.key); if (!i) return closeDrawer();
+  const f = i.fields, isEpic = /epic/i.test(f.issuetype?.name || '');
+  const kids = isEpic ? RAW.children.filter((c) => c.fields[F.epic] === i.key) : [];
+  const needs = cat(i) === 'done' ? [] : isEpic ? epicNeeds(i, kids) : storyNeeds(i);
+  const d = due(i);
+  const epic = !isEpic && f[F.epic] ? merged(f[F.epic]) : null;
+  const mention = findMention(i, RAW.me);
+  const sec = (title, body) => `<div class="dsec"><h3>${title}</h3>${body}</div>`;
+  const txt = (v) => blank(v) ? '<div class="none">Missing</div>' : `<div class="txt">${esc(plain(v))}</div>`;
+  $('#drawer').innerHTML = `
+    <div class="dh"><div class="row"><span class="type">${esc(f.issuetype?.name)}</span><span class="k">${esc(i.key)}</span>
+      <button class="x" id="d-close" aria-label="Close">×</button></div>
+      <h2 id="d-title">${esc(f.summary)}</h2></div>
+    <div class="db">
+      <div class="meta">
+        <div><label for="d-status">Status</label><select id="d-status">${Object.keys(STATUSES).map((s) => `<option ${s === f.status?.name ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+        <div><label>Assignee</label><div class="v">${esc(f.assignee?.displayName || 'Unassigned')}</div></div>
+        ${isEpic ? `<div><label for="d-due2">Due date</label><input type="date" id="d-due2" value="${esc(f.duedate || '')}"></div>`
+          : `<div><label>Epic</label><div class="v">${epic ? `<button class="open" data-open="${esc(epic.key)}">${esc(epic.key)} ${esc(epic.fields.summary)}</button>` : 'None'}</div></div>`}
+        <div><label>${isEpic ? 'Progress' : 'Estimate'}</label><div class="v">${isEpic ? (kids.length ? `${kids.filter((k) => cat(k) === 'done').length} of ${plural(kids.length, 'story', 'stories')} done` : 'No stories') : (f[F.sp] != null && f[F.sp] !== '' ? plural(Number(f[F.sp]), 'point', 'points') : 'Not estimated')}${d ? ` · <span class="${d.days < 0 ? 'crit' : ''}">${dueText(d)}</span>` : ''}</div></div>
+      </div>
+      ${mention ? `<div class="attn"><h3>${esc(mention.author?.displayName || 'Someone')} is waiting on your reply</h3><p>“${withMentions(mention.body)}”</p>
+        <div class="fld"><label for="d-reply">Your reply</label><textarea id="d-reply" placeholder="Write a reply…"></textarea></div>
+        <div><button class="pbtn" id="d-post">Post reply</button></div></div>` : ''}
+      ${needs.length ? `<div class="attn"><h3>Missing ${list(needs)}</h3><p>Fill in what you know and save. Anything left blank stays on your to-do list.</p>
+        ${needs.map((n) => editor(n, i)).join('')}<div><button class="pbtn" id="d-save">Save details</button></div></div>`
+        : `<p class="ok" style="margin:0">✓ Nothing missing on this ${isEpic ? 'epic' : 'ticket'}.</p>`}
+      ${sec('Description', txt(f.description))}
+      ${isEpic ? sec('Goal / exit criteria', txt(f[F.goal])) : /story/i.test(f.issuetype?.name || '') ? sec('Acceptance criteria', txt(f[F.ac])) : ''}
+      ${isEpic ? sec(`Stories (${kids.length})`, `<div class="dkids">${kids.map((k) => { const n = cat(k) === 'done' ? [] : storyNeeds(k); return `<div class="dkid"><span><button class="open" data-open="${esc(k.key)}">${esc(k.key)}</button> ${esc(k.fields.summary)}${n.length ? `<br><span class="need" style="color:var(--acc-ink);font-size:13px">Needs ${list(n)}</span>` : ''}</span><span class="st">${esc(k.fields.status?.name)}</span></div>`; }).join('') || '<div class="none">No stories yet</div>'}</div>
+        <div class="fld" style="display:flex;gap:8px;align-items:end"><div style="flex:1"><label for="d-newstory">Add a story</label><input id="d-newstory" placeholder="Story title"></div><button class="sbtn" id="d-add" style="min-height:44px">Add</button></div>`) : ''}
+      ${sec(`Comments (${f.comment.comments.length})`, f.comment.comments.map((c) => `<div class="cm ${c.author?.name === RAW.me.name ? 'me' : ''}"><span class="who">${esc(c.author?.name === RAW.me.name ? 'You' : c.author?.displayName)}</span><span class="when">${ago(c.created)}</span><div>${withMentions(c.body)}</div></div>`).join('') || '<div class="none">No comments</div>')}
+      ${!mention ? `<div class="fld"><label for="d-reply">Add a comment</label><textarea id="d-reply" placeholder="Write a comment…"></textarea><p style="margin:8px 0 0"><button class="sbtn" id="d-post">Post comment</button></p></div>` : ''}
+    </div>
+    <div class="df"><a class="sbtn" style="text-decoration:none" href="${browse(i.key)}" target="_blank" rel="noopener">Open in Jira ↗</a>
+      <span class="proto">Prototype: changes stay on this page and aren't sent to Jira.</span></div>`;
+  const first = $('#drawer .attn textarea, #drawer .attn select, #drawer .attn input');
+  if (first) first.dataset.first = '1';
+}
+function newStory(epicKey, title) {
+  const used = new Set([...RAW.epics, ...RAW.children, ...RAW.mentions, ...RAW.assigned].map((i) => i.key));
+  let n = 900; while (used.has(`NXS-${n}`)) n++;
+  RAW.children.push({ id: String(Date.now()), key: `NXS-${n}`, fields: {
+    summary: title, issuetype: { name: 'Story' }, status: STATUSES['To Do'], assignee: null, priority: { name: 'Medium' },
+    created: new Date().toISOString(), updated: new Date().toISOString(), duedate: null, description: '',
+    [F.sp]: null, [F.epic]: epicKey, [F.ac]: null, comment: { comments: [] } } });
+  return `NXS-${n}`;
+}
+function drawerAction(id) {
+  const key = DRAWER.key, v = (s) => ($('#' + s)?.value || '').trim();
+  if (id === 'd-close') return closeDrawer();
+  if (id === 'd-post') {
+    const body = v('d-reply'); if (!body) return toast('Write something first');
+    const c = { author: { name: RAW.me.name, displayName: RAW.me.displayName }, created: new Date().toISOString(), body };
+    for (const x of copies(key)) { x.fields.comment ||= { comments: [] }; x.fields.comment.comments.push(c); x.fields.updated = c.created; }
+    return commit('Reply posted (in the prototype)');
+  }
+  if (id === 'd-save') {
+    const done = [];
+    if (v('d-description')) { setField(key, 'description', v('d-description')); done.push('description'); }
+    if (v('d-ac')) { setField(key, F.ac, v('d-ac')); done.push('acceptance criteria'); }
+    if (v('d-sp')) { setField(key, F.sp, Number(v('d-sp'))); done.push('estimate'); }
+    if (v('d-goal')) { setField(key, F.goal, v('d-goal')); done.push('goal'); }
+    if (v('d-duedate')) { setField(key, 'duedate', v('d-duedate')); done.push('due date'); }
+    if (v('d-story')) { newStory(key, v('d-story')); done.push('first story'); }
+    if (!done.length) return toast('Fill in at least one field');
+    const short = [...$('#drawer').querySelectorAll('.attn textarea')].some((t) => t.value.trim() && t.value.trim().length < CFG.minText);
+    return commit(short ? `Saved, but text under ${CFG.minText} characters still counts as missing` : `Saved ${list(done)}`);
+  }
+  if (id === 'd-add') {
+    const t = v('d-newstory'); if (!t) return toast('Give the story a title');
+    const k = newStory(key, t); return commit(`${k} added. It needs details, so it's on your to-do list`);
+  }
+}
+
 // ---- events ----
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && DRAWER.key) closeDrawer();
+  if (e.key === 'Tab' && DRAWER.key) {
+    const f = [...$('#drawer').querySelectorAll('button,a[href],input,select,textarea')];
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
+$('#scrim').addEventListener('click', closeDrawer);
+$('#drawer').addEventListener('change', (e) => {
+  if (e.target.id === 'd-status') { setField(DRAWER.key, 'status', STATUSES[e.target.value]); commit(`${DRAWER.key} moved to ${e.target.value}`); $('#d-status').focus(); }
+  if (e.target.id === 'd-due2') { setField(DRAWER.key, 'duedate', e.target.value || null); commit(e.target.value ? `Due date set to ${fmtDate(e.target.value)}` : 'Due date cleared'); }
+});
 document.addEventListener('change', (e) => {
   const r = e.target.closest('.item'); if (!r || e.target.type !== 'checkbox') return;
   const it = DATA.items.find((x) => x.id === r.dataset.id);
@@ -707,6 +890,9 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('click', (e) => {
   const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.open) { const f = t.dataset.focus === 'd-first' ? null : t.dataset.focus; openDrawer(t.dataset.open, DRAWER.key ? DRAWER.opener : t, f); if (t.dataset.focus === 'd-first') $('#drawer [data-first]')?.focus(); return; }
+  if (t.closest('#drawer')) return drawerAction(t.id);
+  if (t.id === 'reset') { try { localStorage.removeItem(PROTO); localStorage.removeItem(KEY); } catch {} store.done = {}; store.snooze = {}; closeDrawer(); boot(); toast('Prototype reset to the starting data'); return; }
   if (t.dataset.snooze) { store.snooze[t.dataset.snooze] = new Date(Date.now() + 3 * DAY).toLocaleDateString('en-CA'); save(); renderAll(); toast('Snoozed for 3 days'); }
   else if (t.id === 'unsnooze') { store.snooze = {}; save(); renderAll(); }
   else if (t.dataset.kind) { UI.kind = t.dataset.kind; renderAll(); }
